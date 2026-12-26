@@ -7,7 +7,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z), SN = 0.05, snap = (v, s = SN
 export class Editor {
   constructor(app) {
     this.app = app; this.E = app.E; const c = this.E.canvas; this.pt = new Map(); this.drag = null; c.style.touchAction = 'none';
-    c.addEventListener('pointerdown', (e) => this.down(e)); c.addEventListener('pointermove', (e) => this.move(e)); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, (e) => this.up(e)); c.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * (e.ctrlKey ? 0.006 : 0.0014))); this.wake(); }, { passive: false }); c.addEventListener('contextmenu', (e) => e.preventDefault()); c.addEventListener('dblclick', (e) => { const p = this.xy(e), h = this.E.pick(p.x, p.y); if (!h.id) this.reset(); });
+    c.addEventListener('pointerdown', (e) => this.down(e)); c.addEventListener('pointermove', (e) => this.move(e)); for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, (e) => this.up(e)); addEventListener('blur', () => { for (const id of [...this.pt.keys()]) this.up({ pointerId: id, type: 'pointercancel' }); }); c.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * (e.ctrlKey ? 0.006 : 0.0014))); this.wake(); }, { passive: false }); c.addEventListener('contextmenu', (e) => e.preventDefault()); c.addEventListener('dblclick', (e) => { const p = this.xy(e), h = this.E.pick(p.x, p.y); if (!h.id) this.reset(); });
   }
   xy(e) { const r = this.E.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   wake() { this.E.setBusy(true); clearTimeout(this.tb); this.tb = setTimeout(() => { if (!this.pt.size) this.E.setBusy(false); }, 220); }
@@ -20,6 +20,7 @@ export class Editor {
     const h = this.app.locked ? {} : this.E.pick(p.x, p.y); this.press = { ...p, x0: p.x, y0: p.y, id: h.id, pan: e.button === 2 || e.button === 1 || e.shiftKey, mouse: e.pointerType === 'mouse', hit: h.hit?.point };
   }
   move(e) {
+    if (e.pointerType === 'mouse' && !e.buttons && this.pt.has(e.pointerId)) { this.up(e); return; }
     const p = this.xy(e), q = this.pt.get(e.pointerId); if (!q) return; const dx = p.x - q.x, dy = p.y - q.y; this.pt.set(e.pointerId, p); if (this.pt.size === 2 && this.pin) { const [a, b] = [...this.pt.values()], d = Math.hypot(a.x - b.x, a.y - b.y), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; this.zoom(this.pin.d / Math.max(20, d)); this.pan(x - this.pin.x, y - this.pin.y); this.pin = { d, x, y }; this.wake(); return; }
     const s = this.press; if (!s) return; if (!s.on) { if (Math.hypot(p.x - s.x0, p.y - s.y0) < (s.mouse ? 4 : 8)) return; s.on = true; if (s.id && !s.pan && (s.mouse || this.app.sel === s.id)) { this.app.select(s.id, { quiet: 1 }); this.startDrag(s.id, s.x0, s.y0); } }
     if (this.drag) { this.moveTo(p.x, p.y, e.altKey); this.wake(); } else { if (s.pan) this.pan(dx, dy); else this.orbit(dx, dy); this.wake(); }

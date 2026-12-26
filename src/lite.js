@@ -14,7 +14,7 @@ in vec3 vWP,vN; in vec2 vU; out vec4 o; uniform vec3 uCol,uEm; uniform vec4 uK; 
 ${GI_GLSL}
 float sh(vec3 p){ if(uSB.x<0.) return 1.; vec3 c=(uSM*vec4(p,1.)).xyz; if(c.x<0.||c.y<0.||c.x>1.||c.y>1.||c.z>1.) return 1.; vec2 s=vec2(textureSize(tS,0)),q=c.xy*s-.5,f=fract(q); ivec2 i=ivec2(floor(q)); float z=c.z-uSB.y; vec4 d; for(int k=0;k<4;k++) d[k]=step(z,unpackRGBAToDepth(texelFetch(tS,i+ivec2(k&1,k>>1),0))); return mix(mix(d.x,d.y,f.x),mix(d.z,d.w,f.x),f.y); }
 void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vWP); if(dot(n,v)<0.&&!gl_FrontFacing) n=-n; vec3 a=uCol; if(uHas.y>.5) a=texture(tP,vU*uPT.xy+uPT.zw).rgb; if(uHas.x>.5) a*=texture(tT,vU*uTT.xy).rgb*2.;
- bool gi=uGIOn>.5; vec3 p=vWP+n*.03,E=gi?giE(p,n):mix(uFlatBot,uFlatTop,n.y*.5+.5); float ao=gi&&uHas.z<.5?texture(uAO,gl_FragCoord.xy/uRes).r:1.,nl=max(dot(n,uSD),0.),s=nl>0.?sh(vWP+n*uSB.x):0.; vec3 S=uSC*nl*s;
+ bool gi=uGIOn>.5; vec3 p=vWP+n*.03,E=gi?giE(p,n):mix(uFlatBot,uFlatTop,n.y*.5+.5); float ao=gi&&uHas.z<.5?texture(uAO,gl_FragCoord.xy/uRes).a:1.,nl=max(dot(n,uSD),0.),s=nl>0.?sh(vWP+n*uSB.x):0.; vec3 S=uSC*nl*s;
  vec3 F0=mix(vec3(.04),a,uK.y),c=a*(1.-uK.y)*(E*ao+S)*.3183; 
  float ro=uK.x,g=1.-ro; if(ro<.7){ float nv=max(dot(n,v),0.); vec3 F=F0+(max(vec3(g),F0)-F0)*pow(1.-nv,5.); vec3 r=reflect(-v,n),R=gi?giE(vWP+r*.35,-r):mix(uFlatBot,uFlatTop,r.y*.5+.5); vec3 h=normalize(v+uSD); float e=2./max(ro*ro*ro*ro,.002); c+=F*(R*.3183*mix(1.,ao,.85)*mix(.7,1.,g)+S*pow(max(dot(n,h),0.),e)*(e+2.)*.04); }
  c+=uEm*(uHas.y>.5?a:vec3(1.)); if(uHas.z>.5){ float k=uK.z+(1.-uK.z)*(.06+.94*pow(1.-abs(dot(n,v)),5.)); o=vec4(c*uK.z+(k-uK.z)*vec3(.5),k); } else o=vec4(c,1.); }`;
@@ -29,7 +29,7 @@ export const SCREEN_GI = `precision highp float; precision highp sampler2D;
 #define texture2D texture
 in vec2 vUv; out vec4 o; uniform sampler2D tN,tD,tA; uniform mat4 uIP,uCW; uniform vec3 uFlatTop,uFlatBot;
 ${GI_GLSL}
-void main(){ vec4 q=uIP*vec4(vUv*2.-1.,texture(tD,vUv).r*2.-1.,1.); vec3 p=(uCW*vec4(q.xyz/q.w,1.)).xyz,n=normalize(mat3(uCW)*(texture(tN,vUv).xyz*2.-1.)); float c,ao=texture(tA,vUv).r; vec3 e=giK(p+n*.03,n,1.2,c); o=vec4(mix(mix(uFlatBot,uFlatTop,n.y*.5+.5)*.5,e,smoothstep(.02,.3,c))*ao,ao); }`;
+void main(){ vec4 q=uIP*vec4(vUv*2.-1.,texture(tD,vUv).r*2.-1.,1.); vec3 p=(uCW*vec4(q.xyz/q.w,1.)).xyz,n=normalize(mat3(uCW)*(texture(tN,vUv).xyz*2.-1.)); float c,ao=texture(tA,vUv).a; vec3 e=giK(p+n*.03,n,1.2,c); o=vec4(mix(mix(uFlatBot,uFlatTop,n.y*.5+.5)*.5,e,smoothstep(.02,.3,c))*ao,ao); }`;
 // 太陽の向き・色・影の図は、部屋でも見本でも使うので1か所にまとめて渡す
 const L = { uSC: { value: new THREE.Vector3() }, uSD: { value: new THREE.Vector3(0, 1, 0) }, uSM: { value: new THREE.Matrix4() }, uSB: { value: new THREE.Vector2(-1, 0) }, tS: { value: null } };
 const twin = new WeakMap(); let blank = null;

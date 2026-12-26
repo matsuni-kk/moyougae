@@ -1,0 +1,16 @@
+// 1コマの重さを工程ごとに量る。node tools/prof.mjs <html>
+import puppeteer from 'puppeteer-core'; import path from 'path'; import { pathToFileURL } from 'url';
+const br = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'], protocolTimeout: 6e4 });
+const kill = setTimeout(() => { br.process().kill('SIGKILL'); console.log('時間切れ'); process.exit(2); }, 80000);
+const p = await br.newPage(); p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 300))); await p.setViewport({ width: 1200, height: 765, deviceScaleFactor: 2 }); await p.goto(pathToFileURL(path.resolve(process.argv[2])).href); await p.waitForFunction('window.moyougae?.E && !window.moyougae.E.lite && !window.moyougae.queue.length', { timeout: 40000 });
+console.log(JSON.stringify(await p.evaluate(async () => {
+  const a = window.moyougae, E = a.E, r = E.r; a.intro = null; a.movie = true; E.settle(8); const gl = r.getContext(), px = new Uint8Array(4), hf = new Uint16Array(4), sync = (rt) => (rt ? r.readRenderTargetPixels(rt, 0, 0, 1, 1, rt.texture.type === 1009 ? px : hf) : gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)), out = {};
+  const time = (name, fn, rt, q = 5) => { let best = 1e9; for (let j = 0; j < 7; j++) { sync(rt); const t = performance.now(); for (let i = 0; i < q; i++) fn(i); sync(rt); best = Math.min(best, (performance.now() - t) / q); } out[name] = +best.toFixed(2); };
+  const c = E.cam, d = E.dF, half = E._draws(E.W >> 1, E.H >> 1, 0); out.三角 = E.tris; out.回数 = E.calls;
+  time('全部_等倍', (i) => E._draw(E.dF, 3 + i, 9), d.rC); time('全部_半分', (i) => E._draw(half, 3 + i, 9), half.rC); time('全部_半分_ずらし無し', () => E._draw(half, 0, 9), half.rC);
+  E.scene.overrideMaterial = E.nm; c.layers.set(0); time('法線_等倍', () => { r.shadowMap.needsUpdate = false; r.setRenderTarget(d.rN); r.render(E.scene, c); }, d.rN); time('法線_半分', () => { r.setRenderTarget(half.rN); r.render(E.scene, c); }, half.rN); E.scene.overrideMaterial = null; c.layers.enableAll();
+  time('AO_等倍', () => E._pass(E.mAO, d.rAO), d.rAO); time('AOぼかし_等倍', () => E._pass(E.mBl, d.rAB), d.rAB); time('光すじ', () => E._pass(E.mVol, d.rV), d.rV);
+  const U = {}; time('本描き_等倍_影無し', () => { r.shadowMap.needsUpdate = false; r.setRenderTarget(d.rC); r.render(E.scene, c); }, d.rC); time('本描き_半分_影無し', () => { r.setRenderTarget(half.rC); r.render(E.scene, c); }, half.rC); E.scene.traverse((o) => { if (o.userData.fur) o.visible = false; }); time('本描き_等倍_毛足無し', () => { r.setRenderTarget(d.rC); r.render(E.scene, c); }, d.rC); out.毛足無しの三角 = r.info.render.triangles; E.scene.traverse((o) => { if (o.userData.fur) o.visible = true; });
+  time('太陽の影', () => { E.sun.shadow.needsUpdate = true; r.shadowMap.needsUpdate = true; E.pool.forEach((l) => (l.shadow.needsUpdate = false)); r.setRenderTarget(half.rC); r.render(E.scene, c); }, half.rC);
+  time('重ね', () => E._pass(E.mAcc, E.rB)); time('仕上げ', () => E._present(null)); time('光の跳ね返り1回', () => E.gi.update(4), null); { E.setTime(21); E.settle(4); time('夜_全部_等倍', (i) => E._draw(E.dF, 3 + i, 9), d.rC); } return out;
+}), null, 1)); clearTimeout(kill); await br.close();

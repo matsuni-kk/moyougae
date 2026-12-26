@@ -1,6 +1,6 @@
 // 仕上げ（写真の現像にあたる部分）と、時刻・天気・仕上げを組にした「光のレシピ」
 // con:陰影の強さ toe:影の締まり sat:色の濃さ warm:あたたかさ(-1..1) ev:明るさ fade:黒の浮き bloom:ふんわり hal:光のにじみの赤み grain:粒 vig:周辺の落ち sh/hi:影と光に足す色 beam:光のすじ blur:背景ぼけ soft:影のやわらかさ leaf:葉の影
-export const BASE = { con: 1.02, toe: 1.36, sat: 1.03, warm: 0, ev: 0, fade: 0, bloom: 0.1, hal: 0, grain: 0.01, vig: 0.05, sh: [0, 0, 0], hi: [0, 0, 0], beam: 0.35, blur: 0, soft: 1, leaf: 0, mono: 0 };
+export const BASE = { con: 1.1, toe: 1.44, sat: 1.04, warm: 0, ev: -0.06, fade: 0, bloom: 0.08, hal: 0, grain: 0, vig: 0.05, sh: [0, 0, 0], hi: [0, 0, 0], beam: 0.35, blur: 0, soft: 1, leaf: 0, mono: 0 };
 export const LOOKS = {
   clean: { name: 'そのまま', note: '選んだ色に忠実' },
   airy: { name: 'ふんわり', note: '明るくやわらかい', con: 0.92, toe: 1.16, ev: 0.22, sat: 1.0, warm: 0.08, bloom: 0.18, fade: 0.015, beam: 0.55, vig: 0, hi: [0.01, 0.006, 0], soft: 1.8 },

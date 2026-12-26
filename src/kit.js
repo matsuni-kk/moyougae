@@ -27,7 +27,7 @@ export function slotLook(d, inst, name, theme) {
 export class B {
   constructor(P, R, look, theme) { this.P = P; this.R = R; this.look = look; this.theme = theme; this.parts = {}; this.lamps = []; this.dyn = []; this.prints = {}; }
   add(slot, ...gs) { (this.parts[slot] ||= new G()).add(...gs.flat(9)); return this; }
-  light(p, i, o = {}) { this.lamps.push({ p: new THREE.Vector3(...p), i, r: o.r ?? 0.05, k: o.k ?? 2700, shadow: o.shadow, gi: o.gi ?? 1 }); return this; }
+  light(p, i, o = {}) { this.lamps.push({ p: new THREE.Vector3(...p), i, r: o.r ?? 0.05, k: o.k ?? 2700, shadow: o.shadow, gi: o.gi ?? 1, cup: o.cup }); return this; }
   // 絵柄。draw(ctx,w,h,R,色) を呼び、面のUV(0..1)に貼る
   print(slot, w, h, draw, size) { this.prints[slot] = { w, h, draw, size }; return this; }
   spin(slot, g, key, at) { this.dyn.push({ slot, g, key, at }); return this; } // 時計の針など
