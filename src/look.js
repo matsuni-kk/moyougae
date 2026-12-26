@@ -4,13 +4,13 @@ export const BASE = { con: 1.1, toe: 1.44, sat: 1.04, warm: 0, ev: -0.06, fade: 
 export const LOOKS = {
   clean: { name: 'そのまま', note: '選んだ色に忠実' },
   airy: { name: 'ふんわり', note: '明るくやわらかい', con: 0.92, toe: 1.16, ev: 0.22, sat: 1.0, warm: 0.08, bloom: 0.18, fade: 0.015, beam: 0.55, vig: 0, hi: [0.01, 0.006, 0], soft: 1.8 },
-  film: { name: 'フィルム', note: '少し色あせた写真', con: 1.04, toe: 1.24, sat: 0.95, warm: 0.12, fade: 0.05, bloom: 0.13, hal: 0.7, grain: 0.02, vig: 0.2, sh: [-0.012, 0.006, 0.016], hi: [0.022, 0.01, -0.016] },
-  mag: { name: '雑誌', note: '影がくっきり', con: 1.2, toe: 1.5, sat: 0.92, warm: -0.06, bloom: 0.05, grain: 0.008, vig: 0.06, soft: 0.45, beam: 0.15 },
+  film: { name: 'フィルム', note: '少し色あせた写真', con: 1.04, toe: 1.24, sat: 0.95, warm: 0.12, fade: 0.05, bloom: 0.13, hal: 0.7, vig: 0.2, sh: [-0.012, 0.006, 0.016], hi: [0.022, 0.01, -0.016] },
+  mag: { name: '雑誌', note: '影がくっきり', con: 1.2, toe: 1.5, sat: 0.92, warm: -0.06, bloom: 0.05, vig: 0.06, soft: 0.45, beam: 0.15 },
   amber: { name: '琥珀', note: '夕日のような色', con: 1.06, toe: 1.34, sat: 1.04, warm: 0.5, bloom: 0.16, hal: 0.5, beam: 0.7, vig: 0.22, hi: [0.02, 0.006, -0.02] },
-  cine: { name: '映画', note: '暗めで深い色', con: 1.16, toe: 1.5, sat: 0.98, ev: -0.42, warm: 0.04, bloom: 0.16, hal: 0.4, grain: 0.016, vig: 0.42, sh: [-0.016, 0.002, 0.02], hi: [0.018, 0.006, -0.012], beam: 0.8 },
+  cine: { name: '映画', note: '暗めで深い色', con: 1.16, toe: 1.5, sat: 0.98, ev: -0.42, warm: 0.04, bloom: 0.16, hal: 0.4, vig: 0.42, sh: [-0.016, 0.002, 0.02], hi: [0.018, 0.006, -0.012], beam: 0.8 },
   mini: { name: 'ミニチュア', note: '手前と奥がぼける', con: 1.1, toe: 1.34, sat: 1.18, ev: 0.12, bloom: 0.08, blur: 0.62, vig: 0.12 },
   dream: { name: '夢見心地', note: '光がにじむ', con: 0.9, toe: 1.12, ev: 0.16, sat: 1.05, warm: 0.14, bloom: 0.42, hal: 0.35, fade: 0.035, beam: 1.1, blur: 0.28, soft: 2.2, vig: 0.1 },
-  mono: { name: '白黒', note: '形と影だけ', con: 1.14, toe: 1.24, sat: 0, mono: 1, grain: 0.028, vig: 0.2, bloom: 0.1 },
+  mono: { name: '白黒', note: '形と影だけ', con: 1.14, toe: 1.24, sat: 0, mono: 1, vig: 0.2, bloom: 0.1 },
 };
 export const lookOf = (key, tweak = {}) => ({ ...BASE, ...(LOOKS[key] || {}), ...tweak });
 // 光のレシピ。1回押すだけで時刻・天気・日の入り方・仕上げがまとめて決まる

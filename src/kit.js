@@ -19,7 +19,7 @@ export function resolve(d, inst) {
 // 質感を選んだ結果に色の持ち場を合わせる。石に木の色、金属に布の色が付かないようにする
 const roleFor = (k, r) => (['marble', 'terrazzo', 'concrete'].includes(k) ? (r === 'pot' ? r : 'stone') : ['metal', 'brushed'].includes(k) ? (r === 'dark' ? r : 'metal') : ['wood', 'rattan', 'cane'].includes(k) ? (r === 'wood2' || r === 'dark' ? r : 'wood') : r);
 export function slotLook(d, inst, name, theme) {
-  const s = d.slots[name], o = inst.slots?.[name] || {}, r = rng((inst.seed | 0) ^ hash('s' + name)); const fav = theme.kinds?.[s.role]; let k = o.k; if (!k) { const c = s.kinds || CHOICES[s.set]; k = fav && (c.includes(fav) || s.free) && r() < 0.75 ? fav : r.pick(c); }
+  const s = d.slots[name], o = inst.slots?.[name] || {}, r = rng((inst.seed | 0) ^ hash('s' + name)); const fav = theme.kinds?.[s.role]; let k = o.k; if (!k) { const by = s.by?.[resolve(d, inst).form], c = by || s.kinds || CHOICES[s.set]; k = fav && (c.includes(fav) || (s.free && !by)) && r() < 0.75 ? fav : r.pick(c); } // by:形ごとの候補（布の座に石を当てない）
   let c = o.c; if (!c) { const pal = theme.c[roleFor(k, s.role)] || theme.c.main; c = Array.isArray(pal) ? r.pick(pal) : pal; if (s.color) c = s.color; }
   // 模様。p:模様の名前 pc:2色目以降 ps:大きさの倍率
   const p = o.p === undefined ? s.p : o.p, pal2 = [...new Set([...(theme.c.rug || []), theme.c.textile])].filter((x) => x !== c); return { k, c, p: p && p !== 'none' ? p : null, pc: o.pc || pal2.slice(0, 3), ps: o.ps || 1, cs: o.cs };
