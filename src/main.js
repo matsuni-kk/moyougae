@@ -1,0 +1,4 @@
+import { start } from './app.js';
+const read = (id) => { try { return JSON.parse(document.getElementById(id)?.textContent || 'null'); } catch { return null; } };
+const go = () => { const root = document.getElementById('root') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'root', style: 'position:fixed;inset:0' })); try { start(root, { room: read('room'), ...(read('boot') || {}) }); } catch (e) { console.error(e); document.getElementById('wait')?.remove(); const p = document.createElement('p'); p.style.cssText = 'padding:40px 24px;font:14px/1.8 system-ui,sans-serif;color:#444'; p.textContent = '3Dの表示を始められませんでした。ブラウザの設定で「ハードウェア アクセラレーション」を有効にするか、別のブラウザで開いてください。'; root.append(p); } };
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', go); else go();
