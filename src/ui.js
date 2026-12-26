@@ -134,6 +134,6 @@ export class UI {
   }
   pasteCode() { const t = h('textarea', { placeholder: 'ここに部屋のコードを貼り付け' }); this.paste = h('div', { style: { marginTop: '10px' } }, t, h('div', { class: 'btns', style: { marginTop: '6px' } }, btn('開く', async () => { try { const S = await OUT.decode(t.value); if (!S) throw 0; this.paste = null; this.app.replace(S, '部屋を開きました'); } catch { this.toast('コードを読み取れませんでした'); } }, { class: 'main' }))); this.draw(); t.focus(); }
   openFile() { this.file.accept = '.json,.html,application/json,text/html'; this.file.value = ''; this.file.onchange = async () => { const f = this.file.files[0]; if (!f) return; try { const S = OUT.readRoom(await f.text()); if (!S) throw 0; this.app.replace(S, `「${S.name}」を開きました`); } catch { this.toast('部屋のデータとして読めませんでした'); } }; this.file.click(); }
-  async shoot() { this.toast('写真を作っています'); await new Promise((r) => setTimeout(r, 60)); try { await OUT.photo(this.app, { size: 'now', bg: 'on' }); this.toast('写真を保存しました'); } catch (e) { console.error(e); this.toast('写真を保存できませんでした'); } }
+  async shoot() { this.toast('写真を作っています'); await new Promise((r) => setTimeout(r, 60)); try { this.toast((await OUT.photo(this.app, { size: 'now', bg: 'on' })) || '写真を保存しました'); } catch (e) { console.error(e); this.toast('写真を保存できませんでした'); } }
 }
 void DAY; void BASE; void patOf; void deg;
