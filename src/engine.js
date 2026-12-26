@@ -1,7 +1,7 @@
 // 描画。止まっている間は光の当たり方を少しずつ変えて重ね、写真のようなやわらかい影になるまで仕上げる。
 import * as THREE from 'three';
 import { U, makeMat, setColor, col, MATS, PX, TX, PZ, TY } from './mat.js';
-import { initTex, texScale, texStep, texLeft } from './tex.js';
+import { retex, initTex, texScale, texStep, texLeft } from './tex.js';
 import { GI, VX, VY, VZ } from './gi.js';
 import { dayAt, kelvin, lampC } from './light.js';
 import { buildRoom } from './room.js';
@@ -86,6 +86,8 @@ export class Engine {
     if (!fast) this.studio();
     this.cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }); this.cubeCam = new THREE.CubeCamera(0.05, 30, this.cube); this.cubeCam.layers.enable(1); this.scene.add(this.cubeCam);
   }
+  // GPUとの接続が切れた後（スマホで別のアプリへ移った時など）に、GPUの中にしか無い物を作り直す。形や部屋の中身は手元に残っている
+  revive() { retex(); this.pm = this.envRT = null; if (this.envStudio) this.studio(); this.pv = null; this.n = this.gi.n = 0; this.dirtyVox = true; if (this.soft) { this._s = null; U.uGIOn.value = 0; } this.scaleOk = false; this._ti = undefined; if (!this.lite) this._up = undefined; this.touched(0); }
   // 写り込みの下地。軽い描き方では使わないので、本番へ替える時に作る
   studio() {
     if (this.pm) return; this.pm = new THREE.PMREMGenerator(this.r); const es = new THREE.Scene(); es.background = new THREE.Color(0.55, 0.54, 0.52); const pl = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5), side: THREE.DoubleSide })); pl.position.set(-4, 2, -2); pl.lookAt(0, 0, 0); es.add(pl); const p2 = pl.clone(); p2.position.set(2, 4, 4); p2.lookAt(0, 0, 0); es.add(p2); this.envStudio = this.pm.fromScene(es, 0.03).texture; this.scene.environment = this.envStudio;
@@ -93,8 +95,8 @@ export class Engine {
   // 本番の質感を裏で用意し、できたら切り替える。その間も軽い描き方で動かせる
   async full() { if (!this.lite || this.soft || this._up) return; this._up = true; this.studio(); 
     // three の compileAsync は、待つ間に家具や部屋が替わると止まってしまうので、残っている材質だけを自分で待つ
-    try { const L = [...this.r.compile(this.scene, this.cam)], t = performance.now(); while (performance.now() - t < 30000 && L.some((m) => { const p = this.r.properties.get(m).currentProgram; return p && !p.isReady(); })) await new Promise((r) => setTimeout(r, 16)); } catch (e) { console.error(e); }
-    this.lite = false; this.wantEnv = 2; this.touched(6); this.scaleOk = false; }
+    try { const L = [...this.r.compile(this.scene, this.cam)], t = performance.now(); while (performance.now() - t < 30000 && L.some((m) => { const p = this.r.properties.get(m).currentProgram; return p && !p.isReady(); })) await new Promise((r) => setTimeout(r, 16)); } catch (e) { if (!this.r.getContext().isContextLost()) console.error(e); }
+    this.lite = false; if (this.day) this._light(); this.wantEnv = 2; this.touched(6); this.scaleOk = false; } // 軽い描き方で消していた灯りの影を、ここで戻す
   _fs() {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qc = new THREE.Camera(); const v = (x) => ({ value: x }), V2 = () => v(new THREE.Vector2());
     this.mAO = mk(AO_FS, { tN: v(null), tD: v(null), uIP: v(new THREE.Matrix4()), uR: V2(), uS: v(0), uProj: v(1) }); this.mBl = mk(BLUR_FS, { tA: v(null), tD: v(null), uR: V2(), nf: V2() });

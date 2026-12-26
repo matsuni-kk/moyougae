@@ -240,8 +240,10 @@ export const texLeft = () => wait.length;
 // run=色むら runN=凹凸。軽い描き方は凹凸を使わないので、書き出しで要る時だけ描く
 const need = (t, all) => { for (const k of all ? ['run', 'runN'] : ['run']) { const f = t[k]; if (f) { t[k] = null; f(); } } return t; };
 const flat = {}, BOLD = new Set(['wood', 'marble', 'terrazzo', 'rattan', 'cane', 'stone', 'brickface', 'tatamiT', 'corkT', 'knit']); // 遠目でも見て分かる柄。GPUの無い機械ではこれだけを描く
-function later(t, run, runN, bold) { if (SC >= 1) { run(); runN(); return t; } for (const [rt, z] of [[t.rtA, 0.5], [t.rtB, 1]]) { if (flat.m) flat.m.uniforms.z.value = z; draw('out vec4 o; uniform float z; void main(){ o=vec4(.5,.5,z,.5); }', { z: { value: z } }, rt, null, flat); } t.run = run; t.runN = runN; if (bold) wait.push(t); return t; }
+function later(t, run, runN, bold) { t.re = [run, runN, bold]; if (SC >= 1) { run(); runN(); return t; } for (const [rt, z] of [[t.rtA, 0.5], [t.rtB, 1]]) { if (flat.m) flat.m.uniforms.z.value = z; draw('out vec4 o; uniform float z; void main(){ o=vec4(.5,.5,z,.5); }', { z: { value: z } }, rt, null, flat); } t.run = run; t.runN = runN; if (bold) wait.push(t); return t; }
 const cache = new Map(); // nrm:高さ→凹凸の変換は全種で使い回す
+// GPUとの接続が切れると焼き込んだ絵は消えるので、同じ順番（下地→組み合わせ）で描き直す
+export function retex() { wait.length = 0; for (const t of cache.values()) later(t, ...t.re); }
 export function initTex(renderer) { if (R && R !== renderer) { cache.clear(); nrm = {}; flat.m = null; } R = renderer; cam = new THREE.Camera(); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; }
 const rtOpt = () => ({ depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: SC < 1 ? 1 : Math.min(8, R.capabilities.getMaxAnisotropy()) });
 function draw(fs, uniforms, rt, defines, keep) { const m = keep?.m || new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fs, uniforms, defines: defines || {}, depthTest: false, depthWrite: false }), old = R.getRenderTarget(), ac = R.autoClear, sm = R.shadowMap.needsUpdate; R.autoClear = true; R.shadowMap.needsUpdate = false; quad.material = m; if (keep) keep.m = m; R.setRenderTarget(rt); R.render(quad, cam); R.setRenderTarget(old); R.autoClear = ac; R.shadowMap.needsUpdate = sm; if (!keep) m.dispose(); }

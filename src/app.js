@@ -17,8 +17,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export class App {
   constructor(root, boot = {}) {
     this.root = root; this.canvas = document.createElement('canvas'); this.canvas.className = 'stage'; root.append(this.canvas); this.E = new Engine(this.canvas, { fast: !boot.still }); this.T = new Thumbs(this.E); this.E.riders = (id) => { const o = []; const go = (k) => this.S.items.forEach((i) => { if (i.on === k && !o.includes(i.id)) { o.push(i.id); go(i.id); } }); go(id); return o; }; this.S = null; this.sel = null; this.surf = null; this.hist = []; this.fut = []; this.queue = []; this.jobs = []; this.last = 0; this.quietAt = 0;
-    const saved = boot.room ? null : store.get(); let s = null; try { s = boot.room ? sane(boot.room) : saved ? sane(JSON.parse(saved)) : null; } catch {} this.first = !s; this.S = s || ROOMS[0].make(); if (this.first && !boot.room && !boot.still && !this.E.soft && !matchMedia('(prefers-reduced-motion: reduce)').matches) { this.intro = { a: 6.4, b: this.S.light.time, k: 0, dur: 4.6 }; this.S.light.time = 6.4; const end = () => { if (this.intro) this.intro.k = 1; }; root.addEventListener('pointerdown', end, { once: true, capture: true }); root.addEventListener('keydown', end, { once: true, capture: true }); } this.locked = !!boot.locked;
+    const saved = boot.room ? null : store.get(); let s = null; try { s = boot.room ? sane(boot.room) : saved ? sane(JSON.parse(saved)) : null; } catch {} this.first = true; this.S = s || ROOMS[0].make(); if (!s && !boot.room && !boot.still && !this.E.soft && !matchMedia('(prefers-reduced-motion: reduce)').matches) { this.intro = { a: 6.4, b: this.S.light.time, k: 0, dur: 4.6 }; this.S.light.time = 6.4; const end = () => { if (this.intro) this.intro.k = 1; }; root.addEventListener('pointerdown', end, { once: true, capture: true }); root.addEventListener('keydown', end, { once: true, capture: true }); } this.locked = !!boot.locked;
     this.rooms = ROOMS; this.ed = new Editor(this); this.ui = new UI(this); this.layout(); this.snap0 = JSON.stringify(this.S); this.sync(true); this.E.fit(); this.E.sph.dist = this.E.goal.dist * 1.02; addEventListener('resize', () => this.layout()); if (window.ResizeObserver) new ResizeObserver(() => this.layout()).observe(root);
+    // スマホで別のアプリへ移った時などに、ブラウザがGPUとの接続を切ることがある。戻ったら描き直し、戻らなければ知らせる
+    this.canvas.addEventListener('webglcontextlost', () => { this.gone = true; clearInterval(this.gt); let k = 0; this.gt = setInterval(() => { if (document.hidden || ++k < 8) return; clearInterval(this.gt); this.ui.toast('画面の表示が止まりました', ...(this.keeps === false ? ['ファイルに残す', () => this.ui.open('save')] : ['開き直す', () => location.reload()])); }, 1000); });
+    this.canvas.addEventListener('webglcontextrestored', () => { clearInterval(this.gt); this.gone = false; this.E.revive(); });
     addEventListener('keydown', (e) => this.key(e)); document.addEventListener('visibilitychange', () => { this.last = 0; }); setInterval(() => this.follow(), 20000); this.follow(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
   theme() { return { ...THEMES[this.S.theme], H: this.S.room.h }; }
@@ -35,7 +38,7 @@ export class App {
   }
   build(id) {
     const it = this.item(id); if (!it) return; if (it.image && !it._img) { const im = new Image(); im.onload = () => { Object.defineProperty(it, '_img', { value: im, configurable: true }); this.build(id); }; im.onerror = () => { delete it.image; this.build(id); }; im.src = it.image; if (this.E.items.has(id)) return; }
-    let b; try { b = buildItem(it, this.theme()); } catch (e) { console.error(it.type, e); return; } if (!b) return; b.key = this.shapeKey(it); const old = this.E.items.has(id); if (old) this.E.removeItem(id); if (it.fit && this.fit(it, b)) return; this.pose(it, b); this.E.addItem(b); if (old && DEFS[it.type].surface) for (const k of this.ed.kids(id)) this.settle(k);
+    let b; try { b = buildItem(it, this.theme()); } catch (e) { if (this.lost()) this.queue.push(id); else console.error(it.type, e); return; } if (!b) return; b.key = this.shapeKey(it); const old = this.E.items.has(id); if (old) this.E.removeItem(id); if (it.fit && this.fit(it, b)) return; this.pose(it, b); this.E.addItem(b); if (old && DEFS[it.type].surface) for (const k of this.ed.kids(id)) this.settle(k);
   }
   // お手本の部屋だけで使う置き方。fit:'in'=部屋からはみ出さない、'R'|'L'=その壁にぴったり寄せる、'on'=親の台から見た位置(x,z)と向きで載せる、'win'=窓に掛ける
   fit(it, b) {
@@ -71,8 +74,13 @@ export class App {
   // 手が空いた時にだけ行う重い仕事（光の見本など）
   job(key, fn) { this.jobs = this.jobs.filter((j) => j.key !== key); this.jobs.push({ key, fn }); }
   loop(t) {
-    requestAnimationFrame(this.loop); if (document.hidden || this.movie) return; const dt = this.last ? Math.min(0.1, (t - this.last) / 1000) : 0.016; if (this.last) this.E.pace(t - this.last); this.last = t; const E = this.E;
-    if (this.queue.length) { const s = performance.now(); while (this.queue.length && performance.now() - s < (this.first ? (E.soft ? 200 : 34) : 20)) this.build(this.queue.shift()); if (!this.queue.length) { E.full(); this.first = false; if (this.fitted) { this.fitted = false; this.snap0 = JSON.stringify(this.S); this.save(); } } E.idle = false; if (E.soft && this.queue.length) return; }
+    requestAnimationFrame(this.loop); if (document.hidden || this.movie || this.gone || this.lost()) return; try { this.tick(t); } catch (e) { if (!this.lost()) throw e; } // 切れたコマは飛ばす。戻った時に描き直す
+  }
+  lost() { return this.E.r.getContext().isContextLost(); }
+  tick(t) {
+    const dt = this.last ? Math.min(0.1, (t - this.last) / 1000) : 0.016; if (this.last) this.E.pace(t - this.last); this.last = t; const E = this.E;
+    if (this.queue.length) { const s = performance.now(); while (this.queue.length && performance.now() - s < (this.first ? (E.soft ? 200 : 34) : 20)) this.build(this.queue.shift()); if (!this.queue.length) { this.first = false; if (this.fitted) { this.fitted = false; this.snap0 = JSON.stringify(this.S); this.save(); } } E.idle = false; if (E.soft && this.queue.length) return; }
+    if (E.lite && !this.queue.length) E.full(); // 家具がそろったら、どの開き方でも本番の質感へ
     if (this.flow) { this.flow.t = (this.flow.t + dt * 0.55) % 24; this.S.light.time = this.flow.t; this.S.light.auto = false; this.sync(); this.ui.refresh(true); }
     if (this.intro && !this.queue.length) this.introStep(dt);
     const show = !!(this.flow || this.intro); if (show !== !!this.showing) { this.showing = show; if (!this.ed.pt.size) E.setBusy(show); } const busy = this.ed.pt.size || this.flow || this.queue.length || this.intro, drew = E.frame(dt); if (busy) this.quietAt = t; if (drew) this.ui.follow(); if (this.wait !== null && E.n > 0 && !this.queue.length) { document.getElementById('wait')?.remove(); this.wait = null; }
